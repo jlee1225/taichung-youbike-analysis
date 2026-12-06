@@ -1,0 +1,923 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台中 YouBike 供需初探</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* 版面：單欄報告，章節以細線分隔；圖表放在淺色底的圖框中，數字用等寬字 */
+:root {
+  --bg: #f5f6f3; --surface: #fcfcfb; --ink: #121614; --ink-2: #4b514d; --muted: #80857f;
+  --rule: rgba(18,22,20,.11); --grid: #e3e4de; --axis: #c3c6bd;
+  --accent: #1c5cab; --accent-soft: #b7d3f6;
+  --c-short: #eb6834; --c-short-soft: #f6c3ad; --c-both: #4a3aa7; --c-normal: #2a78d6; --c-idle: #1baf7a; --c-anom: #a3a69f;
+  --c-wk: #184f95; --c-we: #6da7ec;
+  --c-in: #2a78d6; --c-outflow: #e34948;
+  --c-dense: #184f95; --c-mid: #3987e5; --c-sparse: #86b6ef; --c-out: #d03b3b; --c-out-bg: rgba(208,59,59,.10);
+  --ok-bg: #e6f2e6; --ok-ink: #0f5d0f;
+  --f-body: "Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1110; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8d87;
+  --rule: rgba(255,255,255,.10); --grid: #2c2c2a; --axis: #45453f;
+  --accent: #86b6ef; --accent-soft: #1c5cab;
+  --c-short: #d95926; --c-short-soft: #6b3420; --c-both: #9d8fe6; --c-normal: #3987e5; --c-idle: #199e70; --c-anom: #6b6b66;
+  --c-wk: #b7d3f6; --c-we: #3987e5;
+  --c-in: #3987e5; --c-outflow: #e66767;
+  --c-dense: #9ec5f4; --c-mid: #3987e5; --c-sparse: #1c5cab; --c-out: #e66767; --c-out-bg: rgba(230,103,103,.14);
+  --ok-bg: #132a13; --ok-ink: #7fd07f;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1110; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8d87;
+  --rule: rgba(255,255,255,.10); --grid: #2c2c2a; --axis: #45453f;
+  --accent: #86b6ef; --accent-soft: #1c5cab;
+  --c-short: #d95926; --c-short-soft: #6b3420; --c-both: #9d8fe6; --c-normal: #3987e5; --c-idle: #199e70; --c-anom: #6b6b66;
+  --c-wk: #b7d3f6; --c-we: #3987e5;
+  --c-in: #3987e5; --c-outflow: #e66767;
+  --c-dense: #9ec5f4; --c-mid: #3987e5; --c-sparse: #1c5cab; --c-out: #e66767; --c-out-bg: rgba(230,103,103,.14);
+  --ok-bg: #132a13; --ok-ink: #7fd07f;
+  color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.75 var(--f-body); }
+.wrap { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.num, td.n, .mono { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+
+header.hero { padding-block: 44px 28px; }
+.status { display: inline-flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); letter-spacing: .04em; }
+.pill { border: 1px solid var(--rule); border-radius: 999px; padding: 1px 10px; background: var(--surface); }
+h1 { font-weight: 900; font-size: clamp(30px, 5.4vw, 46px); line-height: 1.2; letter-spacing: .01em; margin: 14px 0 10px; text-wrap: balance; }
+.lede { font-size: 17px; color: var(--ink-2); max-width: 40em; margin: 0; }
+.meta { font-size: 13px; color: var(--muted); margin-top: 14px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13.5px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--rule); }
+nav.toc a { text-decoration: none; color: var(--ink-2); }
+nav.toc a:hover { color: var(--accent); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-block: 8px 4px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.tile .lbl { font-size: 13px; color: var(--ink-2); }
+.tile .num { font-size: 30px; font-weight: 600; line-height: 1.25; }
+.tile .num small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+.tile .sub { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+.findings { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.findings li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; max-width: 48em; }
+.findings li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); margin-top: 10px; justify-self: center; }
+
+section { padding-block: 40px; border-top: 1px solid var(--rule); }
+.eyebrow { font-size: 12.5px; color: var(--accent); letter-spacing: .12em; font-weight: 700; }
+h2 { font-size: 24px; font-weight: 900; margin: 4px 0 12px; line-height: 1.35; text-wrap: balance; }
+h3 { font-size: 16px; font-weight: 700; margin: 0 0 4px; line-height: 1.45; text-wrap: balance; }
+p { max-width: 42em; margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.fig { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px 14px; margin-block: 18px; min-width: 0; }
+.fig .cap { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; max-width: none; }
+.fig .foot { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; max-width: none; }
+.chart { width: 100%; min-width: 0; position: relative; }
+.chart svg { display: block; overflow: visible; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 0 16px; }
+.two > * { min-width: 0; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 20px; }
+.three > * { min-width: 0; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 0 0 8px; align-items: center; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.key.line { height: 2px; width: 16px; border-radius: 1px; vertical-align: 3px; }
+.key.hollow { background: transparent !important; border: 1.5px dashed var(--axis); }
+.key.dash { background: transparent; border-top: 2px dashed var(--c-wk); height: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; border: 0; background: var(--surface); color: var(--ink-2); padding: 4px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.chip { font: inherit; font-size: 13px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 2px 10px; cursor: pointer; display: inline-flex; align-items: center; }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip .num { margin-left: 6px; color: var(--ink-2); font-size: 12px; }
+
+.tbl { overflow-x: auto; margin-block: 12px; }
+table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 700; color: var(--ink-2); font-size: 13px; }
+td.n, th.n { text-align: right; }
+
+.flow { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 12px 0; list-style: none; counter-reset: step; }
+.flow li { counter-increment: step; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.45; flex: 1 1 150px; min-width: 0; }
+.flow li b { display: block; font-size: 13.5px; }
+.flow li b::before { content: counter(step) "　"; font-family: var(--f-num); color: var(--muted); font-weight: 500; }
+.flow li span { color: var(--ink-2); }
+
+.verify { border: 1px solid var(--rule); background: var(--surface); border-radius: 10px; padding: 16px 18px; margin-block: 18px; }
+.verify .badge { display: inline-flex; align-items: center; gap: 6px; background: var(--ok-bg); color: var(--ok-ink); font-size: 12.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.verify ul { margin: 8px 0 0; padding-left: 20px; }
+.verify li { margin-bottom: 4px; }
+
+.clusters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-top: 16px; }
+.ccard { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; min-width: 0; display: grid; gap: 6px; align-content: start; }
+.ccard .hd { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.ccard .hd .num { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.ccard p { font-size: 13.5px; color: var(--ink-2); margin: 0; }
+.ccard .row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; align-items: end; }
+.ccard .row > * { min-width: 0; }
+
+ol.next, ul.lim { padding-left: 20px; max-width: 46em; }
+ol.next li, ul.lim li { margin-bottom: 8px; }
+footer { padding-block: 28px 48px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); }
+
+#tip { position: fixed; z-index: 30; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 6px 20px rgba(0,0,0,.14); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 1.5; max-width: 280px; }
+#tip .tt { color: var(--ink-2); margin-bottom: 2px; }
+#tip .tr { display: flex; gap: 8px; align-items: center; }
+#tip .tr b { font-family: var(--f-num); font-weight: 600; }
+#tip .tr span.l { color: var(--ink-2); }
+#tip .tk { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+
+/* SVG */
+.ax { fill: var(--muted); font-size: 11px; font-family: var(--f-num); }
+.axl { fill: var(--ink-2); font-size: 12px; }
+.lab { fill: var(--ink-2); font-size: 13px; }
+.inl { fill: #fff; font-size: 12px; font-weight: 700; }
+.inl.dk { fill: var(--ink); }
+.val { fill: var(--ink); font-size: 12px; font-family: var(--f-num); }
+.ann { fill: var(--ink-2); font-size: 12px; }
+.annb { fill: var(--ink); font-size: 12px; font-weight: 700; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.base { stroke: var(--axis); stroke-width: 1; }
+.thr { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.cross { stroke: var(--ink-2); stroke-width: 1; }
+.seg-r { stroke: var(--surface); stroke-width: 2; }
+.hit { fill: transparent; pointer-events: all; }
+.cov { pointer-events: all; }
+.cov-dense { fill: var(--c-dense); } .cov-mid { fill: var(--c-mid); } .cov-sparse { fill: var(--c-sparse); }
+.cov-missing { fill: transparent; stroke: var(--axis); stroke-dasharray: 2 2; }
+.cov-outage { fill: var(--c-out); }
+.bar:hover, .seg-r:hover, .cov:hover { opacity: .8; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div id="tip" hidden></div>
+
+<div class="wrap">
+<header class="hero">
+  <div class="status"><span class="pill">初步結果・討論後更新</span><span>課程報告用</span></div>
+  <h1>台中 YouBike 2.0 站點供需初探</h1>
+  <p class="lede">用 TDX 每分鐘車位資料，檢查原市區 8 區各站的柱數與配車，能不能承接一天之內的借還波動；再從空間、時間型態與周邊設施看站點的差異。</p>
+  <p class="meta">主分析期間 2026-09-01～11-30（平日 57 天、假日 29 天）・每日 06:00–24:00・資料整理至 2026-12-06</p>
+  <nav class="toc" aria-label="章節">
+    <a href="#scope">研究問題</a><a href="#data">資料與停駛日</a><a href="#method">方法</a><a href="#fit">車流量合理性</a><a href="#types">站點型態與區位</a><a href="#trend">季節背景</a><a href="#limits">限制與下一步</a>
+  </nav>
+</header>
+
+<div class="tiles" id="tiles">
+  <div class="tile"><span class="lbl">可判讀站點</span><span class="num">886<small>／915 站</small></span><span class="sub">排除 29 站：停止營運比例高、柱數疑似變動、有效天數不足</span></div>
+  <div class="tile"><span class="lbl">平日嚴重缺車</span><span class="num">150<small>站・17%</small></span><span class="sub">見車率 &lt; 85%；另有輕度 278 站（85%–90%）列為觀察</span></div>
+  <div class="tile"><span class="lbl">平日見位率中位數</span><span class="num">99.9<small>%</small></span><span class="sub">缺位 0 站、兩頭缺 1 站：還車幾乎都有空位</span></div>
+  <div class="tile"><span class="lbl">差分法捕捉率（2026-09）</span><span class="num">94.6<small>%</small></span><span class="sub">推估活動量 ÷（2 × 官方租借車次），含調度</span></div>
+</div>
+
+<ul class="findings">
+  <li><span><b>問題是缺車，不是缺位。</b>平日 150 站（17%）見車率低於 85%，逐月、逐日與重抽檢查下都穩定低於 90%；另有 278 站落在 85%–90%，約一半在門檻附近擺盪，列為觀察。見位率中位數 99.9%，沒有缺位站。</span></li>
+  <li><span><b>平日早上最缺車。</b>全市見車率在 8 時跌到最低（84.7%），17 時是第二個低谷（86.2%）。平日缺車的 427 站中有 277 站到了假日恢復正常，屬於通勤型缺車；另有 79 站全日正常、只有尖峰時段常無車。</span></li>
+  <li><span><b>北屯、西屯、南區最吃緊。</b>三區合計 297 站缺車，占全部缺車站的 70%；嚴重缺車的 150 站中有 110 站在這三區。南屯區缺車比例最低，閒置柱也最多。</span></li>
+  <li><span><b>離捷運越近、公車站越多、人口越密，活動量越大。</b>用空間誤差模型處理鄰近站的相關後，這些關係在 9、10、11 月分別估計都一樣；捷運站的日運量本身不顯著。見車率則和人口密度、鄰站數負相關。</span></li>
+  <li><span><b>秋季的結果大致代表全年。</b>9–11 月見車率和最近 12 個月平均只差 0.7 個百分點；嚴重缺車站在 11 月到隔年 5 月都仍缺車，暑假有三到五成會緩和，冬季整體更差。</span></li>
+</ul>
+
+<section id="scope">
+  <div class="eyebrow">研究問題</div>
+  <h2>兩個問題，一個資料限制</h2>
+  <div class="two">
+    <div>
+      <h3>1. 車流量合理性</h3>
+      <p>各站的柱數與配車，能不能承接一天內的借還波動？找出缺車、缺位、兩頭缺與閒置柱的站。</p>
+    </div>
+    <div>
+      <h3>2. 站點分析</h3>
+      <p>站點的空間結構（群聚、服務缺口、替代站）、時間型態（住宅型、學校型、就業型），以及與捷運、公車、人口的關聯。</p>
+    </div>
+  </div>
+  <p><b>限制：</b>台中沒有公開的逐筆借還交易，也沒有調度紀錄，所以「流量」只能從每分鐘可借車數的變化推估，而且分不出調度車和使用者。這個數字是<b>活動量下限</b>，不是借車次數；做不到起訖站（OD）、周轉率與旅程鏈分析。</p>
+  <p class="small muted">範圍：原市區 8 區（中、東、西、南、北、西屯、南屯、北屯）。平日／假日依政府行政機關辦公日曆。參考台北市資訊局 YouBike-Optimization 專案的指標與分類門檻。</p>
+</section>
+
+<section id="data">
+  <div class="eyebrow">資料</div>
+  <h2>一年多的時間軸，其中 91 天是每分鐘資料</h2>
+  <p>TDX 歷史車位資料在 2026-08-31 前後格式不同：之前每站每天只有數筆到數十筆，之後約每分鐘一筆。流量類指標只用每分鐘資料；稀疏期只拿來看見車率的季節變化。</p>
+  <div class="fig">
+    <h3>TDX 資料覆蓋（2025-11～2026-11，每格一天）</h3>
+    <div class="legend">
+      <span><i class="key" style="background:var(--c-dense)"></i>每分鐘</span>
+      <span><i class="key" style="background:var(--c-mid)"></i>每站每日約 40–50 筆</span>
+      <span><i class="key" style="background:var(--c-sparse)"></i>每站每日約 5–11 筆</span>
+      <span><i class="key" style="background:var(--c-out)"></i>全市停駛（颱風）</span>
+      <span><i class="key hollow"></i>全市資料缺漏</span>
+    </div>
+    <div class="chart" id="ch-coverage"></div>
+    <p class="foot">已下載 2025-11-01～2026-11-30 共 395 天（約 231 MB）。全市資料缺漏日是 TDX 整段沒有回傳的 2026-11-18、11-19、11-25，以及格式切換、只有半天的 08-31。2026-10-14 有 745,200 列完全重複的紀錄，讀取時已去重。</p>
+  </div>
+
+  <h3 style="margin-top:28px">2026-10-23～24 全市停駛：薔琵颱風</h3>
+  <p>分析時發現，原市區所有站在 10/23 凌晨同時回報「停止營運」，可借、可還都變成 0，到 10/24 下午才恢復。10/23 是週五，不在政府辦公日曆的放假日中，所以要另外查證。</p>
+  <div class="fig">
+    <h3>原市區 8 區可借車總數（每 10 分鐘，2026-10-21～26）</h3>
+    <div class="chart" id="ch-typhoon"></div>
+    <p class="foot">停駛期間 TDX 仍持續回報，只是所有站的狀態都是停止營運，所以這不是資料缺漏。</p>
+  </div>
+  <div class="verify">
+    <span class="badge">✓ 已查證：颱風停班停課</span>
+    <ul>
+      <li>強烈颱風<b>薔琵</b>影響，台中市 <b>10/23（五）停止上班上課</b>，多家媒體依人事行政總處公告整理的停班停課表一致。</li>
+      <li>另有報導指出 10/24（六）台中等 13 縣市再度停班停課，只找到一則來源，報告引用前建議再核對人事行政總處公告。</li>
+      <li>沒有找到台中市交通局或 YouBike 針對這次停駛的公告。2026 年 7 月巴威颱風時，市府曾宣布 YouBike「全面暫停營運、只還不借」，這次資料中可借也是 0，型態相符。</li>
+      <li>稀疏期另有兩天被同一規則標為全市停駛：<b>2025-11-12</b>（當天 TDX 只有 305 站、每站 1 筆，全部是停止營運；<b>鳳凰颱風</b>，台中市停班停課）與 <b>2026-07-11</b>（時間和上面巴威颱風暫停營運的報導相近）。兩天都已從季節趨勢中排除。</li>
+    </ul>
+    <p class="small muted" style="margin:10px 0 0">來源：<a href="https://mrmad.com.tw/1023-typhoon-champi-suspends-classes" target="_blank" rel="noopener">瘋先生（10/23 停班停課）</a>、<a href="https://health.tvbs.com.tw/life/366914" target="_blank" rel="noopener">TVBS 健康 2.0</a>、<a href="https://edh.tw/articles/BDu2Pdh" target="_blank" rel="noopener">早安健康</a>、<a href="https://city.gvm.com.tw/article/134005" target="_blank" rel="noopener">遠見城市學（10/24）</a>、<a href="https://newtalk.tw/news/view/2026-07-10/1046373" target="_blank" rel="noopener">新頭殼（巴威颱風暫停營運）</a>、<a href="https://tw.news.yahoo.com/%E5%8F%B0%E4%B8%AD%E5%81%9C%E7%8F%AD%E5%81%9C%E8%AA%B2%E5%81%9C%E6%94%B6%E5%9E%83%E5%9C%BE-%E4%B8%AD%E6%8D%B7%E8%AA%BF%E6%95%B4%E7%8F%AD%E8%B7%9D%E7%82%BA15%E5%88%86%E9%90%98-005314106.html" target="_blank" rel="noopener">Yahoo 新聞（2025-11-12 台中停班停課）</a></p>
+  </div>
+  <p><b>處理方式：</b>全市營運中比例低於 50% 的日子標為「全市停駛日」，全市資料覆蓋率中位數低於 90% 的日子標為「全市資料缺漏日」，兩種都整天不列入品質評估、指標彙整與趨勢。主分析 91 天扣掉 5 天，平日 57 天、假日 29 天。</p>
+</section>
+
+<section id="method">
+  <div class="eyebrow">方法</div>
+  <h2>從每分鐘車位到站點分類</h2>
+  <ol class="flow">
+    <li><b>品質檢查</b><span>有效日、柱數變動、停止營運比例，排除 29 站</span></li>
+    <li><b>站點指標</b><span>見車率、見位率、淨流量、振幅、活動量下限</span></li>
+    <li><b>人工核對</b><span>3 站逐分鐘重算，見車率差 &lt; 0.1 個百分點</span></li>
+    <li><b>捕捉率</b><span>和官方月租借量比對規模</span></li>
+    <li><b>站點分類</b><span>缺車分嚴重／輕度，加尖峰旗標、θ 敏感度</span></li>
+    <li><b>空間與型態</b><span>DBSCAN、KMeans 分群、空間誤差模型</span></li>
+  </ol>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>指標</th><th>定義（06:00–24:00）</th></tr></thead>
+      <tbody>
+        <tr><td>見車率</td><td>可借 ≥ 1 輛的時間比例。台北定義較嚴（可借 ≤ 1 視為無車），列為敏感度。</td></tr>
+        <tr><td>見位率</td><td>可還 ≥ 1 柱的時間比例。</td></tr>
+        <tr><td>淨流量</td><td>每分鐘可借車數變化（還 − 借）。全部變化都算，包含調度（公開資料分不出）。</td></tr>
+        <tr><td>振幅比</td><td>一天內累積淨流量（當下車數 − 06:00 車數）的最大減最小，除以有效柱數，也就是「觀測到的車數擺盪」，不會超過 1。</td></tr>
+        <tr><td>活動量下限</td><td>Σ|Δ可借| ÷ 柱數（含調度）。同一分鐘一借一還會互相抵銷，所以是下限。</td></tr>
+        <tr><td>有效柱數</td><td>可借 + 可還（只算營運中的紀錄），用來排除故障車與故障柱。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>分類（θ = 0.9）</th><th>條件</th></tr></thead>
+      <tbody>
+        <tr><td><i class="key" style="background:var(--c-short)"></i>缺車</td><td>見車率 &lt; θ，見位率 ≥ θ。見車率 &lt; 0.85 為<b>嚴重</b>，0.85～0.9 為<b>輕度</b>（缺位、兩頭缺同樣分級）</td></tr>
+        <tr><td>缺位</td><td>見位率 &lt; θ，見車率 ≥ θ</td></tr>
+        <tr><td><i class="key" style="background:var(--c-both)"></i>兩頭缺</td><td>兩者皆 &lt; θ（不看振幅）</td></tr>
+        <tr><td><i class="key" style="background:var(--c-idle)"></i>閒置柱</td><td>兩者皆 ≥ 0.98，且 P90 振幅比 &lt; 0.5（90% 的日子車數擺盪不到柱數一半）</td></tr>
+        <tr><td><i class="key" style="background:var(--c-normal)"></i>正常</td><td>其他</td></tr>
+        <tr><td>尖峰旗標</td><td>平日 07–09 或 17–19 時見車率（見位率）&lt; 0.8；補充欄位，不改變類別</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="fig">
+    <h3>差分法抓得到多少？官方每月租借車次</h3>
+    <p class="cap">2026-09 全市推估活動量 3,957,307，約等於 2 × 官方租借車次（每次租借有一借一還）的 94.6%。扣除單分鐘 ≥ 5 輛的大跳動後是 93.1%，扣掉 ±1 來回抖動後是 81.2%。</p>
+    <div class="chart" id="ch-rentals"></div>
+    <p class="foot">資料：data.gov.tw 88614。缺 2025-10、2026-01；2026-10 以後尚未發布。活動量可以拿來比較站與站，但不能當成借車次數。</p>
+  </div>
+  <h3 style="margin-top:28px">為什麼不扣除「疑似調度」</h3>
+  <p>公開資料沒有調度紀錄。原本把單分鐘可借車變動 ≥ 5 輛當成調度扣掉，但這類大跳動有 57% 發生在 7、16、17 時，集中在學校與捷運站，比較像上下學、下班的集中借車。扣掉它們、留下零星還車，累積淨流量會單向漂移，振幅被灌大，所以基準版用全部變化（含調度）。大跳動只占總變動量 1.8%，影響很小；代價是「06:00 該補幾輛車」「振幅超過柱數」這類需要先分出調度的結論都不做。</p>
+</section>
+
+<section id="fit">
+  <div class="eyebrow">結果一・車流量合理性</div>
+  <h2>17% 的站平日嚴重缺車，幾乎沒有缺位</h2>
+  <div class="fig">
+    <h3>站點分類（可判讀 886 站）</h3>
+    <div class="legend">
+      <span><i class="key" style="background:var(--c-short)"></i>嚴重缺車</span>
+      <span><i class="key" style="background:var(--c-short-soft)"></i>輕度缺車</span>
+      <span><i class="key" style="background:var(--c-normal)"></i>正常</span>
+      <span><i class="key" style="background:var(--c-idle)"></i>閒置柱</span>
+    </div>
+    <div class="chart" id="ch-cat"></div>
+    <p class="foot">缺位：平日、假日都是 0 站。兩頭缺只有平日 1 站（南區文心南建國南路口，輕度）。另有 29 站因資料品質排除（停止營運比例高 12、柱數疑似變動 9、有效天數不足 8）。</p>
+  </div>
+  <div class="two">
+    <div class="fig">
+      <h3>平日見車率分布</h3>
+      <div class="chart" id="ch-hist"></div>
+      <p class="foot">中位數 90.2%，剛好落在門檻上；85%–95% 合計 569 站（64%），所以缺車站數對 θ 很敏感。</p>
+    </div>
+    <div class="fig">
+      <h3>門檻不同，平日缺車站數</h3>
+      <div class="chart" id="ch-theta"></div>
+      <p class="foot">θ 從 0.85 調到 0.95，缺車站從 150 增加到 715，所以再以 0.85 分級。嚴重組 150 站中 146 站每個月都低於 90%，以日為單位重抽 1,000 次的 95% 區間也全部低於 90%；輕度組 278 站中有 128 站的區間跨過門檻。</p>
+    </div>
+  </div>
+  <div class="fig">
+    <h3>全市每小時見車率（可判讀站合計）</h3>
+    <div class="legend">
+      <span><i class="key line" style="background:var(--c-wk)"></i>平日</span>
+      <span><i class="key line" style="background:var(--c-we)"></i>假日</span>
+      <span><i class="key line" style="background:var(--ink-2)"></i>門檻 90%</span>
+    </div>
+    <div class="chart" id="ch-hourly"></div>
+    <p class="foot" id="hourly-foot"></p>
+  </div>
+  <p><b>尖峰旗標：</b>全日平均會蓋掉尖峰的缺車。平日 07–09 或 17–19 時見車率低於 80% 的站共 410 站，其中 331 站本來就是缺車站；另外 <b>79 站全日見車率正常、只有尖峰缺車</b>，以北屯（21）、南屯（15）、西屯（15）最多，建議尖峰前補車。</p>
+  <div class="fig">
+    <h3>各行政區平日分類（依缺車比例排序）</h3>
+    <div class="legend">
+      <span><i class="key" style="background:var(--c-short)"></i>嚴重缺車</span>
+      <span><i class="key" style="background:var(--c-short-soft)"></i>輕度缺車</span>
+      <span><i class="key" style="background:var(--c-both)"></i>兩頭缺</span>
+      <span><i class="key" style="background:var(--c-normal)"></i>正常</span>
+      <span><i class="key" style="background:var(--c-idle)"></i>閒置柱</span>
+    </div>
+    <div class="chart" id="ch-district"></div>
+  </div>
+  <div class="fig">
+    <h3>站點地圖</h3>
+    <p class="cap">滑過站點可看名稱、見車率、建議文字與時間型態。虛線是捷運綠線。</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="日別">
+        <button type="button" id="mm-wk" aria-pressed="true">平日</button>
+        <button type="button" id="mm-we" aria-pressed="false">假日</button>
+      </div>
+      <div class="legend" id="map-chips" style="margin:0"></div>
+    </div>
+    <div class="chart" id="ch-map"></div>
+    <p class="foot">建議文字只依觀測值：缺車站寫「提高配車」，尖峰缺車站寫「尖峰前補車」，不估要補幾輛。互動版大地圖：reports/map_stations.html。</p>
+  </div>
+  <div class="fig">
+    <h3>閒置柱與減柱建議</h3>
+    <p class="cap">閒置柱平日 17 站、假日 13 站，兩者都是的 9 站才考慮減柱。建議柱數 = 期間內最多同時在站車數 + 2，不超過現有柱數；可減 ≥ 5 柱才建議。</p>
+    <div class="tbl" style="margin:0">
+      <table>
+        <thead><tr><th>站名</th><th>區</th><th class="n">柱數</th><th class="n">最多在站車</th><th class="n">建議柱數</th><th class="n">可減</th></tr></thead>
+        <tbody id="dock-rows"></tbody>
+      </table>
+    </div>
+    <p class="foot" id="dock-foot">其他 5 站最滿時幾乎把柱用滿，照現行配車不宜減柱。回測：用 11 月以前的資料算建議柱數、11 月驗證，照現行配車會滿站的日子 2.5%（不改柱數本來就有 0.4%）。若照台北做法用「振幅最大值」當建議柱數，可減 109 柱，但回測有 30.9% 的日子會滿站，只當上限參考。</p>
+  </div>
+</section>
+
+<section id="types">
+  <div class="eyebrow">結果二・站點型態與區位</div>
+  <h2>四種典型時間型態，界線並不明確</h2>
+  <p>以平日每小時淨流量的「形狀」做 KMeans 分群（k = 4，840 站；活動量太低的 46 站不分群）。silhouette 只有 0.16，代表站點型態是連續光譜；不過站點重抽 50 次的分群一致性（ARI 中位數）有 0.83，k = 5 時降到 0.51，所以用 k = 4 當典型描述，不宜過度解讀邊界站的歸屬。</p>
+  <div class="legend">
+    <span><i class="key" style="background:var(--c-in)"></i>車輛流入（還 &gt; 借）</span>
+    <span><i class="key" style="background:var(--c-outflow)"></i>車輛流出（借 &gt; 還）</span>
+    <span class="muted">右側小地圖：該群站點的位置</span>
+  </div>
+  <div class="clusters" id="clusters"></div>
+
+  <h3 style="margin-top:32px">空間結構</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>項目</th><th class="n">數值</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>最近鄰站距離中位數</td><td class="n">182 m</td><td>&lt; 100 m 有 123 站，&gt; 500 m 有 13 站</td></tr>
+        <tr><td>300 m 內有替代站</td><td class="n">90.3%</td><td>300 m 內 ≥ 3 站：46.2%</td></tr>
+        <tr><td>DBSCAN 群聚（100 m）</td><td class="n">59 群</td><td>共 123 站，多在商圈與捷運站周邊</td></tr>
+        <tr><td>人口涵蓋（300 m／500 m）</td><td class="n">90.5%／95.4%</td><td>距最近站 &gt; 500 m 約 5.6 萬人</td></tr>
+        <tr><td>服務缺口最大的里</td><td class="n">—</td><td>西屯永安里、南屯文山里、北屯軍功里</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="fig">
+    <h3>區位模型：哪些周邊條件和站點表現有關</h3>
+    <p class="cap">空間誤差模型（SEM），變數皆標準化，空間權重為 8 個最近鄰站，n = 886。實心點代表 p &lt; 0.05。距捷運是 log 距離，係數為負代表離捷運越近、數值越高。</p>
+    <div class="three" id="reg"></div>
+    <p class="foot">OLS 的殘差有明顯的空間自相關（Moran's I 0.24–0.48），LM 檢定與 AIC 都指向空間誤差模型；改用 SEM 後殘差 Moran's I 約 −0.02。9、10、11 月分別估計，係數幾乎不變。OLS 會低估距捷運的關係（活動量：−0.11 → −0.43）。這是橫斷面相關，不代表因果：「鄰站多、見車率低」可能是營運單位在高需求區多設站。</p>
+  </div>
+</section>
+
+<section id="trend">
+  <div class="eyebrow">季節背景（補充）</div>
+  <h2>秋季的結果大致代表全年：冬季更缺車，暑假較緩和</h2>
+  <div class="fig">
+    <h3>原市區 8 區各站平均見車率（月）</h3>
+    <div class="legend">
+      <span><i class="key line" style="background:var(--c-wk)"></i>平日</span>
+      <span><i class="key line" style="background:var(--c-we)"></i>假日</span>
+      <span><i class="key line dash"></i>平日固定樣本（743 站）</span>
+    </div>
+    <div class="chart" id="ch-monthly"></div>
+    <p class="foot">2026-08-30 以前不是每分鐘資料，以 5 分鐘格點前值填補後估計；降採樣檢查顯示平均差 &lt; 0.3 個百分點，所以只看平均趨勢。固定樣本是 13 個月都有平日資料的站，用來排除站點增減的影響。</p>
+  </div>
+  <div class="fig">
+    <h3>主分析的嚴重缺車站（150 站），在其他月份是否仍缺車</h3>
+    <p class="cap">各月見車率仍低於 90% 的比例；淺色是低於 80% 的月份（6–8 月）。滑過長條可看當月固定樣本平均與站間排名相關。</p>
+    <div class="chart" id="ch-rep"></div>
+  </div>
+  <ul class="lim">
+    <li>固定樣本和全部站的各月平均最多只差 1.2 個百分點，季節起伏不是新設站造成的。</li>
+    <li>最近 12 個月（2025-12～2026-11）固定樣本平均 88.4%，主分析 9–11 月 89.1%，接近全年平均。</li>
+    <li>12 月到隔年 3 月整體見車率比主分析低 2.4～7.7 個百分點，1 月最低（81.3%）；6–8 月較高，嚴重缺車站有 27%–52% 回到 90% 以上。</li>
+    <li>2026-11 比 2025-11 高 1.7 個百分點，可能有整體改善的趨勢。</li>
+    <li>原因（天氣、需求、調度策略）用公開資料分不出來，所以只當背景，不做解釋。</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <div class="eyebrow">限制與下一步</div>
+  <h2>正式報告前的限制與下一步</h2>
+  <div class="two">
+    <div>
+      <h3>方法限制</h3>
+      <ul class="lim">
+        <li>流量是差分法推估的下限：一借一還會抵銷，捷運站等高周轉站被低估得更多。</li>
+        <li>流量包含調度，公開資料分不出；所以不估 06:00 補車數，也不判斷「振幅超過柱數」。</li>
+        <li>空站時的需求看不到：見車率反映的是「有沒有車」，不是需求量；建議柱數只用觀測到的最多在站車數。</li>
+        <li>柱數來自 2026-11-19 的快照，期間內若有增減柱只能靠可借＋可還推估。</li>
+        <li>分群 silhouette 偏低；學校型只用站名驗證，沒有學校座標。</li>
+        <li>區位模型是橫斷面相關；里人口是 112 年 5 月資料，已依 2026-09 區人口等比例調整。</li>
+        <li>主分析只有秋季 3 個月，季節差異的原因分不出來。</li>
+      </ul>
+    </div>
+    <div>
+      <h3>下一步</h3>
+      <ol class="next">
+        <li>撰寫正式報告：研究問題 → 資料與限制 → 方法 → 結果 → 建議。</li>
+        <li>核對 10/24 停班停課公告，寫進資料限制。</li>
+        <li>2026-10、11 月租借統計發布後，更新捕捉率。</li>
+        <li>更新里人口資料（data.gov.tw 116076）。</li>
+        <li>若能取得交通局的調度紀錄或交易資料，再分出調度量、做起訖分析。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  圖表資料由 <span class="mono">scripts/build_html_report.py</span> 從 pipeline 輸出匯出（<span class="mono">reports/report_data.js</span>）；文字中的數字對應 <span class="mono">reports/*.md</span>（2026-12-06 重跑版），定義與參數見 <span class="mono">docs/parameters.md</span>。資料來源：TDX 運輸資料流通服務、臺中市政府開放資料、data.gov.tw、內政部、臺中捷運。
+</footer>
+</div>
+
+<script src="report_data.js" charset="utf-8"></script>
+<script>
+(() => {
+const D = window.REPORT_DATA;
+if (!D) { document.getElementById('tiles').insertAdjacentHTML('afterend', '<p class="muted">找不到 report_data.js，圖表無法顯示。</p>'); return; }
+const NS = 'http://www.w3.org/2000/svg';
+function E(tag, a, p) { const n = document.createElementNS(NS, tag); if (a) for (const k in a) { if (k === 'text') n.textContent = a[k]; else n.setAttribute(k, a[k]); } if (p) p.appendChild(n); return n; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const int = v => Math.round(v).toLocaleString('en-US');
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(Math.abs(v) < 10 ? 2 : 0);
+function svgIn(el, h) { el.textContent = ''; const w = el.clientWidth; const s = E('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}` }, el); return [s, w]; }
+const CAT = { '嚴重缺車': 'var(--c-short)', '輕度缺車': 'var(--c-short-soft)', '兩頭缺': 'var(--c-both)', '正常': 'var(--c-normal)', '閒置柱': 'var(--c-idle)', '異常': 'var(--c-anom)' };
+const PARTS = ['嚴重缺車', '輕度缺車', '兩頭缺', '正常', '閒置柱'], DARKTXT = new Set(['輕度缺車']);
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+
+/* tooltip：一律用 textContent */
+const tip = document.getElementById('tip');
+function showTip(e, title, rows) {
+  tip.textContent = '';
+  const t = document.createElement('div'); t.className = 'tt'; t.textContent = title; tip.appendChild(t);
+  for (const r of rows) {
+    const row = document.createElement('div'); row.className = 'tr';
+    if (r.c) { const k = document.createElement('span'); k.className = 'tk'; k.style.background = r.c; row.appendChild(k); }
+    const b = document.createElement('b'); b.textContent = r.v; row.appendChild(b);
+    if (r.k) { const l = document.createElement('span'); l.className = 'l'; l.textContent = r.k; row.appendChild(l); }
+    tip.appendChild(row);
+  }
+  tip.hidden = false; moveTip(e);
+}
+function moveTip(e) {
+  const r = tip.getBoundingClientRect(), p = 14;
+  let x = e.clientX + p, y = e.clientY + p;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - p;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - p;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+const hideTip = () => { tip.hidden = true; };
+function hover(node, fn) { node.addEventListener('pointermove', e => { const [t, rows] = fn(e); showTip(e, t, rows); }); node.addEventListener('pointerleave', hideTip); }
+
+/* 依容器寬度重畫 */
+const charts = [];
+function render(c, force) { const w = c.el.clientWidth; if (!force && w === c.w) return; c.w = w; try { c.draw(c.el); } catch (err) { console.error(c.el.id, err); } }
+function chart(el, draw) { if (typeof el === 'string') el = document.getElementById(el); const c = { el, draw, w: -1 }; charts.push(c); render(c); return c; }
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => charts.forEach(c => render(c)), 120); }).observe(document.body);
+
+function yGrid(s, ticks, Y, x0, x1, fmt) {
+  ticks.forEach(t => { E('line', { x1: x0, x2: x1, y1: Y(t), y2: Y(t), class: t === ticks[0] ? 'base' : 'grid' }, s); E('text', { x: x0 - 6, y: Y(t) + 4, 'text-anchor': 'end', class: 'ax', text: fmt(t) }, s); });
+}
+
+/* ---------- 資料覆蓋 ---------- */
+chart('ch-coverage', el => {
+  const st = {};
+  const tr_ = v => v === true || v === 'True';
+  D.coverage.forEach(([d, den, out, obs, gap]) => { st[d] = tr_(out) ? 'outage' : tr_(gap) ? 'missing' : den === 'dense' ? 'dense' : (obs >= 20 ? 'mid' : 'sparse'); });
+  const LAB = { dense: '每分鐘資料', mid: '每站每日約 40–50 筆', sparse: '每站每日約 5–11 筆', missing: '全市資料缺漏（整天不列入）', outage: '全市停駛（颱風）' };
+  const dates = D.coverage.map(r => r[0]).sort();
+  const y0 = +dates[0].slice(0, 4), m0 = +dates[0].slice(5, 7) - 1, y1 = +dates[dates.length - 1].slice(0, 4), m1 = +dates[dates.length - 1].slice(5, 7) - 1;
+  const nM = (y1 - y0) * 12 + (m1 - m0) + 1;
+  const w = el.clientWidth, lab = 62, gap = 2;
+  const cell = Math.max(5, Math.min(20, Math.floor((w - lab) / 31) - gap));
+  const h = nM * (cell + gap) + 20;
+  const [s] = svgIn(el, h);
+  [1, 10, 20, 31].forEach(d => E('text', { x: lab + (d - 1) * (cell + gap) + cell / 2, y: 11, 'text-anchor': 'middle', class: 'ax', text: d }, s));
+  for (let i = 0; i < nM; i++) {
+    const y = y0 + Math.floor((m0 + i) / 12), m = (m0 + i) % 12, yy = 18 + i * (cell + gap);
+    E('text', { x: 0, y: yy + cell / 2 + 4, class: 'ax', text: `${y}-${String(m + 1).padStart(2, '0')}` }, s);
+    const nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (let d = 1; d <= nd; d++) {
+      const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, k = st[key] || 'missing';
+      const r = E('rect', { x: lab + (d - 1) * (cell + gap), y: yy, width: cell, height: cell, rx: Math.min(2, cell / 4), class: 'cov cov-' + k }, s);
+      hover(r, () => [key + '（週' + WD[new Date(key + 'T00:00:00Z').getUTCDay()] + '）', [{ v: LAB[k] }]]);
+    }
+  }
+});
+
+/* ---------- 颱風停駛 ---------- */
+const pT = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16));
+const fT = t => { const d = new Date(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+chart('ch-typhoon', el => {
+  const T = D.typhoon.map(([t, b, i]) => ({ t: pT(t), b, i }));
+  const w = el.clientWidth, h = 290, m = { l: 50, r: 12, t: 34, b: 40 };
+  const [s] = svgIn(el, h);
+  const t0 = pT('2026-10-21T00:00'), t1 = pT('2026-10-27T00:00');
+  const X = lin(t0, t1, m.l, w - m.r), Y = lin(0, 8000, h - m.b, m.t);
+  const out = T.filter(d => d.i < 0.5), a = out[0].t, z = out[out.length - 1].t + 600e3;
+  E('rect', { x: X(a), y: m.t, width: X(z) - X(a), height: h - m.b - m.t, style: 'fill:var(--c-out-bg)' }, s);
+  yGrid(s, [0, 2000, 4000, 6000, 8000], Y, m.l, w - m.r, v => v === 0 ? '0' : (v / 1000) + 'k');
+  for (let d = 0; d <= 6; d++) {
+    const t = t0 + d * 864e5;
+    if (d > 0 && d < 6) E('line', { x1: X(t), x2: X(t), y1: m.t, y2: h - m.b, class: 'grid' }, s);
+    if (d < 6) { const dt = new Date(t); E('text', { x: X(t + 432e5), y: h - m.b + 18, 'text-anchor': 'middle', class: 'axl', text: `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}（${WD[dt.getUTCDay()]}）` }, s); }
+  }
+  const hrs = ((z - a) / 3.6e6).toFixed(1);
+  const mid = (X(a) + X(z)) / 2;
+  E('text', { x: mid, y: m.t - 18, 'text-anchor': 'middle', class: 'annb', text: `全市停止營運 約 ${hrs} 小時` }, s);
+  E('text', { x: mid, y: m.t - 4, 'text-anchor': 'middle', class: 'ann', text: `${fT(a).slice(0, -6)} ${fT(a).slice(-5)} → ${fT(z).slice(0, -6)} ${fT(z).slice(-5)}` }, s);
+  let dA = `M${X(T[0].t)},${Y(0)}`, dL = '';
+  T.forEach((p, i) => { dA += `L${X(p.t)},${Y(p.b)}`; dL += (i ? 'L' : 'M') + X(p.t) + ',' + Y(p.b); });
+  dA += `L${X(T[T.length - 1].t)},${Y(0)}Z`;
+  E('path', { d: dA, style: 'fill:var(--accent);opacity:.12' }, s);
+  E('path', { d: dL, style: 'fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round' }, s);
+  const cl = E('line', { y1: m.t, y2: h - m.b, class: 'cross', visibility: 'hidden' }, s);
+  const dot = E('circle', { r: 4, style: 'fill:var(--accent);stroke:var(--surface);stroke-width:2', visibility: 'hidden' }, s);
+  const hit = E('rect', { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, class: 'hit' }, s);
+  hit.addEventListener('pointermove', e => {
+    const bx = s.getBoundingClientRect(), t = t0 + (e.clientX - bx.left - m.l) / (w - m.l - m.r) * (t1 - t0);
+    let best = T[0]; for (const p of T) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    cl.setAttribute('x1', X(best.t)); cl.setAttribute('x2', X(best.t)); cl.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', X(best.t)); dot.setAttribute('cy', Y(best.b)); dot.setAttribute('visibility', 'visible');
+    showTip(e, fT(best.t), [{ v: int(best.b) + ' 輛', k: '可借車總數', c: 'var(--accent)' }, { v: pct(best.i), k: '營運中站點比例' }]);
+  });
+  hit.addEventListener('pointerleave', () => { hideTip(); cl.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); });
+});
+
+/* ---------- 分類堆疊 ---------- */
+function stacked(s, x0, y, W, bh, parts, id, tipTitle) {
+  const tot = parts.reduce((a, p) => a + p[1], 0);
+  const cp = E('clipPath', { id }, s); E('rect', { x: x0, y, width: W, height: bh, rx: 4 }, cp);
+  const g = E('g', { 'clip-path': `url(#${id})` }, s);
+  let x = x0;
+  parts.forEach(([k, v]) => {
+    const ww = v / tot * W; if (ww <= 0) return;
+    const r = E('rect', { x, y, width: ww, height: bh, class: 'seg-r', style: `fill:${CAT[k]}` }, g);
+    hover(r, () => [tipTitle + '・' + k, [{ v: v + ' 站', k: pct(v / tot) + '（共 ' + tot + ' 站）', c: CAT[k] }]]);
+    const txt = bh >= 28 ? `${k} ${v}` : pct(v / tot, 0);
+    if (ww > (bh >= 28 ? 90 : 40)) E('text', { x: x + 8, y: y + bh / 2 + 4, class: DARKTXT.has(k) ? 'inl dk' : 'inl', 'pointer-events': 'none', text: txt }, g);
+    x += ww;
+  });
+  return tot;
+}
+chart('ch-cat', el => {
+  const rows = ['平日', '假日'], bh = 34, gap = 12, lab = 40, h = rows.length * (bh + gap);
+  const [s, w] = svgIn(el, h);
+  rows.forEach((dt, i) => {
+    const c = D.cat_counts[dt], y = i * (bh + gap);
+    E('text', { x: 0, y: y + bh / 2 + 5, class: 'lab', text: dt }, s);
+    stacked(s, lab, y, w - lab, bh, PARTS.map(k => [k, c[k] || 0]), 'cp-cat-' + i, dt);
+  });
+});
+
+/* ---------- 見車率分布 ---------- */
+chart('ch-hist', el => {
+  const H = D.hist, w = el.clientWidth, h = 230, m = { l: 36, r: 8, t: 26, b: 30 };
+  const [s] = svgIn(el, h);
+  const X = lin(0.5, 1.0, m.l, w - m.r), ymax = Math.ceil(Math.max(...H) / 20) * 20, Y = lin(0, ymax, h - m.b, m.t);
+  const ticks = []; for (let t = 0; t <= ymax; t += 20) ticks.push(t);
+  yGrid(s, ticks, Y, m.l, w - m.r, v => v);
+  const bw = (X(0.51) - X(0.5));
+  H.forEach((n, i) => {
+    const lo = 0.5 + i * 0.01, col = lo + 0.005 < 0.85 ? 'var(--c-short)' : lo + 0.005 < 0.9 ? 'var(--c-short-soft)' : 'var(--c-normal)';
+    if (n > 0) {
+      const r = E('rect', { x: X(lo) + 0.5, y: Y(n), width: Math.max(1, bw - 1), height: Y(0) - Y(n), rx: 1, class: 'bar', style: `fill:${col}` }, s);
+      hover(r, () => [`見車率 ${Math.round(lo * 100)}–${Math.round(lo * 100 + 1)}%`, [{ v: n + ' 站', c: col }]]);
+    }
+  });
+  [0.5, 0.6, 0.7, 0.8, 0.9, 1.0].forEach(t => E('text', { x: X(t), y: h - m.b + 16, 'text-anchor': 'middle', class: 'ax', text: Math.round(t * 100) + '%' }, s));
+  E('line', { x1: X(0.9), x2: X(0.9), y1: m.t - 8, y2: h - m.b, class: 'thr' }, s);
+  E('text', { x: X(0.9) + 4, y: m.t - 12, 'text-anchor': 'start', class: 'ann', text: 'θ = 0.9' }, s);
+  E('line', { x1: X(0.85), x2: X(0.85), y1: m.t - 8, y2: h - m.b, class: 'thr' }, s);
+  E('text', { x: X(0.85) - 4, y: m.t - 12, 'text-anchor': 'end', class: 'ann', text: '嚴重 0.85' }, s);
+});
+
+/* ---------- θ 敏感度 ---------- */
+chart('ch-theta', el => {
+  const rows = [['θ = 0.85（嚴重線）', 150], ['θ = 0.90（採用）', 427], ['θ = 0.95', 715], ['台北定義（可借 ≤ 1 視為無車）', 775]];
+  const n = D.n_ok, rh = 44, h = rows.length * rh;
+  const [s, w] = svgIn(el, h);
+  const W = Math.max(60, w - 112), X = lin(0, n, 0, W);
+  rows.forEach(([k, v], i) => {
+    const y = i * rh, on = i === 1;
+    E('text', { x: 0, y: y + 13, class: 'lab', style: on ? 'font-weight:700;fill:var(--ink)' : '', text: k }, s);
+    E('rect', { x: 0, y: y + 20, width: W, height: 14, rx: 4, style: 'fill:var(--grid)' }, s);
+    const r = E('rect', { x: 0, y: y + 20, width: X(v), height: 14, rx: 4, class: 'bar', style: `fill:${on ? 'var(--c-short)' : 'var(--c-short-soft)'}` }, s);
+    hover(r, () => [k, [{ v: v + ' 站', k: pct(v / n) + '（共 ' + n + ' 站）', c: 'var(--c-short)' }]]);
+    E('text', { x: W + 8, y: y + 31, class: 'val', text: `${v}・${pct(v / n, 0)}` }, s);
+  });
+});
+
+/* ---------- 每小時見車率 ---------- */
+chart('ch-hourly', el => {
+  const wk = D.hourly['平日'], we = D.hourly['假日'];
+  const w = el.clientWidth, h = 260, m = { l: 44, r: 44, t: 26, b: 30 };
+  const [s] = svgIn(el, h);
+  const X = lin(6, 23, m.l, w - m.r), Y = lin(0.8, 1.0, h - m.b, m.t);
+  yGrid(s, [0.8, 0.85, 0.9, 0.95, 1.0], Y, m.l, w - m.r, v => Math.round(v * 100) + '%');
+  E('line', { x1: m.l, x2: w - m.r, y1: Y(0.9), y2: Y(0.9), class: 'thr' }, s);
+  for (let hr = 6; hr <= 23; hr += (w < 520 ? 3 : 2)) E('text', { x: X(hr), y: h - m.b + 16, 'text-anchor': 'middle', class: 'ax', text: hr + '時' }, s);
+  const line = (d, col) => E('path', { d: d.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ',' + Y(p[1])).join(''), style: `fill:none;stroke:${col};stroke-width:2;stroke-linejoin:round` }, s);
+  line(we, 'var(--c-we)'); line(wk, 'var(--c-wk)');
+  // 直接標示：末端與平日最低點
+  let ly1 = Y(wk[wk.length - 1][1]), ly2 = Y(we[we.length - 1][1]);
+  if (Math.abs(ly1 - ly2) < 14) { const mid = (ly1 + ly2) / 2; if (ly1 >= ly2) { ly1 = mid + 7; ly2 = mid - 7; } else { ly1 = mid - 7; ly2 = mid + 7; } }
+  E('text', { x: X(23) + 6, y: ly1 + 4, class: 'lab', text: '平日' }, s);
+  E('text', { x: X(23) + 6, y: ly2 + 4, class: 'lab', text: '假日' }, s);
+  const mn = wk.reduce((a, p) => p[1] < a[1] ? p : a);
+  E('circle', { cx: X(mn[0]), cy: Y(mn[1]), r: 4, style: 'fill:var(--c-wk);stroke:var(--surface);stroke-width:2' }, s);
+  E('text', { x: X(mn[0]) + 8, y: Y(mn[1]) + 16, class: 'annb', text: `${mn[0]} 時 ${pct(mn[1])}` }, s);
+  const minDock = Math.min(...wk.map(p => p[2]), ...we.map(p => p[2]));
+  const runs = d => { const r = []; d.forEach(p => { if (p[1] < 0.9) { const z = r[r.length - 1]; if (z && z[1] === p[0] - 1) z[1] = p[0]; else r.push([p[0], p[0]]); } }); return r.map(([a, b]) => a === b ? `${a} 時` : `${a}–${b} 時`); };
+  const rw = runs(wk), rwe = runs(we);
+  document.getElementById('hourly-foot').textContent = `見位率每個小時都在 ${pct(minDock)} 以上，所以圖中只畫見車率。平日低於 90% 的時段：${rw.join('、')}；假日：${rwe.length ? rwe.join('、') : '沒有'}。`;
+  const cl = E('line', { y1: m.t, y2: h - m.b, class: 'cross', visibility: 'hidden' }, s);
+  const hit = E('rect', { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, class: 'hit' }, s);
+  hit.addEventListener('pointermove', e => {
+    const bx = s.getBoundingClientRect(); const hr = Math.max(6, Math.min(23, Math.round(6 + (e.clientX - bx.left - m.l) / (w - m.l - m.r) * 17)));
+    const a = wk.find(p => p[0] === hr), b = we.find(p => p[0] === hr);
+    cl.setAttribute('x1', X(hr)); cl.setAttribute('x2', X(hr)); cl.setAttribute('visibility', 'visible');
+    showTip(e, `${hr}:00–${hr}:59`, [{ v: pct(a[1]), k: '平日見車率', c: 'var(--c-wk)' }, { v: pct(b[1]), k: '假日見車率', c: 'var(--c-we)' }, { v: pct(a[2]), k: '平日見位率' }, { v: pct(b[2]), k: '假日見位率' }]);
+  });
+  hit.addEventListener('pointerleave', () => { hideTip(); cl.setAttribute('visibility', 'hidden'); });
+});
+
+/* ---------- 行政區 ---------- */
+chart('ch-district', el => {
+  const rows = Object.entries(D.district).map(([d, c]) => { const t = PARTS.reduce((a, k) => a + (c[k] || 0), 0); return [d, c, t, ((c['嚴重缺車'] || 0) + (c['輕度缺車'] || 0)) / t]; }).sort((a, b) => b[3] - a[3]);
+  const rh = 32, bh = 20, lab = 92, rgt = 74, h = rows.length * rh;
+  const [s, w] = svgIn(el, h);
+  rows.forEach(([d, c, t, sh], i) => {
+    const y = i * rh;
+    E('text', { x: 0, y: y + bh / 2 + 5, class: 'lab', text: d }, s);
+    E('text', { x: lab - 8, y: y + bh / 2 + 5, 'text-anchor': 'end', class: 'ax', text: t + ' 站' }, s);
+    stacked(s, lab, y, w - lab - rgt, bh, PARTS.map(k => [k, c[k] || 0]), 'cp-d-' + i, d);
+    E('text', { x: w - rgt + 8, y: y + bh / 2 + 5, class: 'val', text: '缺車 ' + pct(sh, 0) }, s);
+  });
+});
+
+/* ---------- 站點地圖 ---------- */
+const S = D.stations; let mapMode = '平日'; const off = new Set();
+function proj(w, maxH) {
+  const la = S.map(r => r[2]), lo = S.map(r => r[3]);
+  const la0 = Math.min(...la), la1 = Math.max(...la), lo0 = Math.min(...lo), lo1 = Math.max(...lo);
+  const k = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = 10;
+  let sc = (w - 2 * pad) / ((lo1 - lo0) * k), h = (la1 - la0) * sc + 2 * pad;
+  if (h > maxH) { sc = (maxH - 2 * pad) / (la1 - la0); h = maxH; }
+  const ox = (w - (lo1 - lo0) * k * sc) / 2;
+  return { h, x: lng => ox + (lng - lo0) * k * sc, y: lat => pad + (la1 - lat) * sc };
+}
+const mapChart = chart('ch-map', el => {
+  const w = el.clientWidth, P = proj(w, w < 560 ? 520 : 640);
+  const [s] = svgIn(el, P.h);
+  s.style.overflow = 'hidden';
+  const mp = D.mrt.map(r => [P.x(r[2]), P.y(r[1]), r[0]]);
+  E('path', { d: mp.map((p, i) => (i ? 'L' : 'M') + p[0] + ',' + p[1]).join(''), style: 'fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:5 4;opacity:.7' }, s);
+  const ci = (mapMode === '平日') ? 4 : 9, r = w < 560 ? 2.4 : 3.2;
+  const order = { '正常': 0, '閒置柱': 1, '異常': 2, '輕度缺車': 3, '兩頭缺': 4, '嚴重缺車': 5 };
+  const pts = S.map(row => ({ row, c: row[ci], x: P.x(row[3]), y: P.y(row[2]) })).filter(p => !off.has(p.c)).sort((a, b) => order[a.c] - order[b.c]);
+  pts.forEach(p => {
+    if (p.c === '異常') E('circle', { cx: p.x, cy: p.y, r, style: 'fill:none;stroke:var(--c-anom);stroke-width:1.2' }, s);
+    else E('circle', { cx: p.x, cy: p.y, r, style: `fill:${CAT[p.c]};stroke:var(--surface);stroke-width:.8` }, s);
+  });
+  mp.forEach(p => E('circle', { cx: p[0], cy: p[1], r: 3.2, style: 'fill:var(--surface);stroke:var(--ink);stroke-width:1.4' }, s));
+  const cityHall = mp.find(p => p[2] === '市政府');
+  if (cityHall) E('text', { x: cityHall[0] + 8, y: cityHall[1] - 8, class: 'annb', text: '捷運綠線' }, s);
+  const ring = E('circle', { r: r + 4, style: 'fill:none;stroke:var(--ink);stroke-width:1.5', visibility: 'hidden' }, s);
+  s.addEventListener('pointermove', e => {
+    const bx = s.getBoundingClientRect(), mx = e.clientX - bx.left, my = e.clientY - bx.top;
+    let best = null, bd = 16 * 16;
+    for (const p of pts) { const d = (p.x - mx) ** 2 + (p.y - my) ** 2; if (d < bd) { bd = d; best = p; } }
+    if (!best) { hideTip(); ring.setAttribute('visibility', 'hidden'); return; }
+    ring.setAttribute('cx', best.x); ring.setAttribute('cy', best.y); ring.setAttribute('visibility', 'visible');
+    const [name, area, , , cw, ab, cluster, cap, rec, cwe, peak] = best.row;
+    const rows = [{ v: best.c, k: mapMode + '分類', c: CAT[best.c] }];
+    if (ab != null) rows.push({ v: pct(ab), k: '平日見車率' });
+    if (cap != null) rows.push({ v: cap + ' 柱', k: '有效柱數（中位）' });
+    if (peak) rows.push({ v: peak, k: '（平日尖峰）' });
+    if (rec) rows.push({ v: rec, k: mapMode === '平日' ? '' : '（平日建議）' });
+    if (cluster) rows.push({ v: cluster, k: '' });
+    showTip(e, `${name}・${area}`, rows);
+  });
+  s.addEventListener('pointerleave', () => { hideTip(); ring.setAttribute('visibility', 'hidden'); });
+});
+function chips() {
+  const box = document.getElementById('map-chips'); box.textContent = '';
+  const ci = (mapMode === '平日') ? 4 : 9;
+  ['嚴重缺車', '輕度缺車', '兩頭缺', '正常', '閒置柱', '異常'].forEach(k => {
+    const cnt = S.filter(r => r[ci] === k).length; if (!cnt) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(!off.has(k)));
+    const key = document.createElement('i'); key.className = 'key'; key.style.background = k === '異常' ? 'transparent' : CAT[k]; if (k === '異常') key.style.border = '1.5px solid var(--c-anom)';
+    b.appendChild(key); b.appendChild(document.createTextNode(k));
+    const n = document.createElement('span'); n.className = 'num'; n.textContent = cnt; b.appendChild(n);
+    b.addEventListener('click', () => { off.has(k) ? off.delete(k) : off.add(k); chips(); render(mapChart, true); });
+    box.appendChild(b);
+  });
+}
+chips();
+[['mm-wk', '平日'], ['mm-we', '假日']].forEach(([id, mode]) => document.getElementById(id).addEventListener('click', () => {
+  mapMode = mode; document.getElementById('mm-wk').setAttribute('aria-pressed', String(mode === '平日')); document.getElementById('mm-we').setAttribute('aria-pressed', String(mode === '假日'));
+  chips(); render(mapChart, true);
+}));
+
+/* ---------- 時間分群（小倍數） ---------- */
+const CL = [
+  ['住宅型（7 時出、17 時進）', '早上 7 時前後車被騎走，17 時騎回來。最典型的住宅區出發站，數量最多，周邊人口密度也最高。'],
+  ['住宅型（早出為主，7 時）', '早上流出明顯，傍晚回流分散在 18–22 時。見車率中位數最低（88.3%）。'],
+  ['學校型（7 時進、16 時出）', '7 時大量流入、16 時流出，對應中學上下學。站名含國高中的 42 站有 38 站在這群；但這群 76% 的站名不含學校（例如松竹車站、秋紅谷），所以是「以學校為核心」。'],
+  ['就業型（8 時進、17 時出）', '8 時車輛流入、17 時流出，對應上班地點；傍晚流出高峰多在 17 時（63% 的站）。'],
+];
+const allV = CL.flatMap(([k]) => (D.cluster_prof[k] || []).map(p => p[1]));
+const vmax = Math.ceil(Math.max(...allV.map(Math.abs)));
+const box = document.getElementById('clusters');
+CL.forEach(([k, desc], ci) => {
+  const card = document.createElement('div'); card.className = 'ccard';
+  const hd = document.createElement('div'); hd.className = 'hd';
+  const h3 = document.createElement('h3'); h3.textContent = k; hd.appendChild(h3);
+  const n = document.createElement('span'); n.className = 'num'; n.textContent = (D.cluster_n[k] || 0) + ' 站'; hd.appendChild(n);
+  const p = document.createElement('p'); p.textContent = desc;
+  const row = document.createElement('div'); row.className = 'row';
+  const c1 = document.createElement('div'); c1.className = 'chart'; const c2 = document.createElement('div'); c2.className = 'chart';
+  row.append(c1, c2); card.append(hd, p, row); box.appendChild(card);
+  const prof = D.cluster_prof[k] || [];
+  chart(c1, el => {
+    const w = el.clientWidth, h = 150, m = { l: 26, r: 4, t: 8, b: 20 };
+    const [s] = svgIn(el, h);
+    const Y = lin(-vmax, vmax, h - m.b, m.t), bw = (w - m.l - m.r) / 18;
+    [-vmax, 0, vmax].forEach(t => { E('line', { x1: m.l, x2: w - m.r, y1: Y(t), y2: Y(t), class: t === 0 ? 'base' : 'grid' }, s); E('text', { x: m.l - 4, y: Y(t) + 4, 'text-anchor': 'end', class: 'ax', text: t > 0 ? '+' + t : t < 0 ? '−' + (-t) : '0' }, s); });
+    prof.forEach(([hr, v]) => {
+      const x = m.l + (hr - 6) * bw + 1, pos = v >= 0;
+      const r = E('rect', { x, y: pos ? Y(v) : Y(0), width: Math.max(1, bw - 2), height: Math.max(0.5, Math.abs(Y(v) - Y(0))), rx: 1.5, class: 'bar', style: `fill:${pos ? 'var(--c-in)' : 'var(--c-outflow)'}` }, s);
+      hover(r, () => [`${k}・${hr} 時`, [{ v: sgn(v) + ' 輛', k: '平均每站淨流量（' + (pos ? '流入' : '流出') + '）', c: pos ? 'var(--c-in)' : 'var(--c-outflow)' }]]);
+    });
+    [6, 12, 18, 23].forEach(hr => E('text', { x: m.l + (hr - 6) * bw + bw / 2, y: h - 5, 'text-anchor': 'middle', class: 'ax', text: hr + '時' }, s));
+  });
+  chart(c2, el => {
+    const w = el.clientWidth, P = proj(w, 170);
+    const [s] = svgIn(el, P.h);
+    S.forEach(r => { if (r[6] && r[6] !== k) E('circle', { cx: P.x(r[3]), cy: P.y(r[2]), r: 1.3, style: 'fill:var(--axis)' }, s); });
+    S.forEach(r => { if (r[6] === k) E('circle', { cx: P.x(r[3]), cy: P.y(r[2]), r: 1.9, style: 'fill:var(--accent)' }, s); });
+  });
+});
+
+/* ---------- 區位迴歸 ---------- */
+const REG = {
+  vars: ['距捷運（log m）', '500 m 內捷運日運量', '200 m 內公車站數', '里人口密度（log）', '300 m 內鄰站數', '柱數（log）'],
+  // 空間誤差模型（reports/location_analysis.md 第 3 節，2026-12-06 版）
+  models: [
+    { name: '見車率', lam: 0.751, c: [[0.0, ''], [-0.038, ''], [-0.05, ''], [-0.133, '***'], [-0.179, '***'], [0.216, '***']] },
+    { name: '活動量／柱', lam: 0.682, c: [[-0.431, '***'], [-0.061, ''], [0.143, '***'], [0.127, '**'], [-0.099, '**'], [-0.315, '***']] },
+    { name: '振幅比', lam: 0.613, c: [[-0.307, '***'], [-0.069, ''], [0.091, '**'], [0.174, '***'], [-0.093, '*'], [-0.416, '***']] },
+  ]
+};
+const regBox = document.getElementById('reg');
+REG.models.forEach(md => {
+  const wrap = document.createElement('div');
+  const h = document.createElement('h3'); h.textContent = md.name; wrap.appendChild(h);
+  const sub = document.createElement('p'); sub.className = 'small muted'; sub.style.margin = '0 0 4px'; sub.textContent = '空間誤差係數 λ = ' + md.lam.toFixed(2); wrap.appendChild(sub);
+  const c = document.createElement('div'); c.className = 'chart'; wrap.appendChild(c); regBox.appendChild(wrap);
+  chart(c, el => {
+    const rh = 30, lab = 122, m = { t: 6, b: 22 }, h = REG.vars.length * rh + m.t + m.b;
+    const [s, w] = svgIn(el, h);
+    const X = lin(-0.5, 0.5, lab + 4, w - 8);
+    [-0.4, 0, 0.4].forEach(t => { E('line', { x1: X(t), x2: X(t), y1: m.t, y2: h - m.b, class: t === 0 ? 'base' : 'grid' }, s); E('text', { x: X(t), y: h - 6, 'text-anchor': 'middle', class: 'ax', text: t === 0 ? '0' : (t > 0 ? '+' : '−') + Math.abs(t).toFixed(1) }, s); });
+    REG.vars.forEach((v, i) => {
+      const y = m.t + i * rh + rh / 2, [b, sig] = md.c[i], on = sig !== '';
+      E('text', { x: 0, y: y + 4, class: 'ax', style: 'font-family:var(--f-body);font-size:11.5px;fill:var(--ink-2)', text: v }, s);
+      E('line', { x1: X(0), x2: X(b), y1: y, y2: y, style: 'stroke:var(--accent);stroke-width:2;opacity:.35' }, s);
+      E('circle', { cx: X(b), cy: y, r: 5, style: on ? 'fill:var(--accent);stroke:var(--surface);stroke-width:2' : 'fill:var(--surface);stroke:var(--accent);stroke-width:1.5' }, s);
+      const right = b >= 0 || X(b) - (lab + 4) < 60, tx = right ? X(b) + 9 : X(b) - 9;  // 靠左邊界的負係數，標籤改放右側
+      E('text', { x: tx, y: y - 7, 'text-anchor': right ? 'start' : 'end', class: 'ax', style: 'fill:var(--ink)', text: sgn(b).replace(/^([+−])0/, '$10') + sig }, s);
+      const hit = E('rect', { x: lab, y: y - rh / 2, width: w - lab, height: rh, class: 'hit' }, s);
+      hover(hit, () => [md.name + '・' + v, [{ v: (b >= 0 ? '+' : '−') + Math.abs(b).toFixed(3), k: on ? '顯著（' + sig + '）' : '不顯著（p ≥ 0.05）', c: 'var(--accent)' }]]);
+    });
+  });
+});
+
+/* ---------- 月見車率 ---------- */
+chart('ch-monthly', el => {
+  const ms = [...new Set(D.monthly.map(r => r.month))].sort(), months = [];
+  { let y = +ms[0].slice(0, 4), mm = +ms[0].slice(5, 7); while (`${y}-${String(mm).padStart(2, '0')}` <= ms[ms.length - 1]) { months.push(`${y}-${String(mm).padStart(2, '0')}`); if (++mm > 12) { mm = 1; y++; } } }
+  const NM = months.length, LAST = months[NM - 1];
+  const get = (mo, dt) => D.monthly.find(r => r.month === mo && r.day_type === dt);
+  const w = el.clientWidth, h = 270, m = { l: 44, r: 76, t: 22, b: 46 };
+  const [s] = svgIn(el, h);
+  const vals = D.monthly.map(r => r.avail_mean);
+  const y0 = Math.min(0.8, Math.floor(Math.min(...vals) * 20) / 20), y1v = Math.max(0.95, Math.ceil(Math.max(...vals) * 20) / 20);
+  const ticks = []; for (let t = y0; t <= y1v + 1e-9; t += 0.05) ticks.push(+t.toFixed(2));
+  const bw = (w - m.l - m.r) / NM, X = i => m.l + bw * (i + 0.5), Y = lin(y0, y1v, h - m.b, m.t);
+  yGrid(s, ticks, Y, m.l, w - m.r, v => Math.round(v * 100) + '%');
+  // 沒有資料的月份：連續的併成一塊灰底
+  const has = months.map(mo => !!get(mo, '平日'));
+  for (let i = 0; i < NM; i++) if (!has[i]) {
+    let j = i; while (j + 1 < NM && !has[j + 1]) j++;
+    E('rect', { x: m.l + bw * i, y: m.t, width: bw * (j - i + 1), height: h - m.t - m.b, style: 'fill:var(--grid);opacity:.55' }, s);
+    E('text', { x: m.l + bw * (i + j + 1) / 2, y: m.t + 18, 'text-anchor': 'middle', class: 'ann', text: j > i ? '未下載' : '缺' }, s);
+    i = j;
+  }
+  months.forEach((mo, i) => { if (w >= 560 || i % 2 === 0) E('text', { x: X(i), y: h - m.b + 16, 'text-anchor': 'middle', class: 'ax', text: mo.slice(2).replace('-', '/') }, s); });
+  const res = months.map(mo => { const r = get(mo, '平日'); if (!r) return null; if (r.dense === true || r.dense === 'True') return '每分鐘'; return r.obs_per_station >= 20 ? '每日 40–50 筆' : '每日 5–11 筆'; });
+  for (let i = 0; i < NM; i++) if (res[i]) {
+    let j = i; while (j + 1 < NM && res[j + 1] === res[i]) j++;
+    E('text', { x: (X(i) + X(j)) / 2, y: h - m.b + 34, 'text-anchor': 'middle', class: 'ann', text: j - i >= 1 || w >= 560 ? res[i] : '' }, s);
+    if (i > 0 && res[i - 1] && res[i - 1] !== res[i]) E('line', { x1: m.l + bw * i, x2: m.l + bw * i, y1: m.t, y2: h - m.b, class: 'thr' }, s);
+    i = j;
+  }
+  [['平日', 'var(--c-wk)'], ['假日', 'var(--c-we)']].forEach(([dt, col]) => {
+    const runs = []; let cur = [];
+    months.forEach((mo, i) => { if (get(mo, dt)) cur.push(i); else { if (cur.length) runs.push(cur); cur = []; } });
+    if (cur.length) runs.push(cur);
+    runs.forEach(seg => {
+      const pts = seg.map(i => [i, get(months[i], dt)]);
+      E('path', { d: pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]) + ',' + Y(p[1].avail_mean)).join(''), style: `fill:none;stroke:${col};stroke-width:2` }, s);
+      pts.forEach(([i, r]) => E('circle', { cx: X(i), cy: Y(r.avail_mean), r: 4, style: `fill:${col};stroke:var(--surface);stroke-width:2` }, s));
+    });
+  });
+  { const pts = months.map((mo, i) => [i, get(mo, '平日')]).filter(([, r]) => r && r.avail_mean_panel != null);
+    E('path', { d: pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]) + ',' + Y(p[1].avail_mean_panel)).join(''), style: 'fill:none;stroke:var(--c-wk);stroke-width:1.5;stroke-dasharray:5 4' }, s); }
+  const wkL = get(LAST, '平日'), weL = get(LAST, '假日');
+  let ly1 = Y(wkL.avail_mean), ly2 = Y(weL.avail_mean); if (Math.abs(ly1 - ly2) < 14) { ly1 += 7; ly2 -= 7; }
+  E('text', { x: X(NM - 1) + 10, y: ly1 + 4, class: 'lab', text: '平日 ' + pct(wkL.avail_mean) }, s);
+  E('text', { x: X(NM - 1) + 10, y: ly2 + 4, class: 'lab', text: '假日 ' + pct(weL.avail_mean) }, s);
+  months.forEach((mo, i) => {
+    const a = get(mo, '平日'), b = get(mo, '假日');
+    const hit = E('rect', { x: m.l + bw * i, y: m.t, width: bw, height: h - m.t - m.b, class: 'hit' }, s);
+    hover(hit, () => a ? [mo, [
+      { v: pct(a.avail_mean), k: `平日（${a.days} 天，${a.stations} 站）`, c: 'var(--c-wk)' },
+      { v: pct(a.avail_mean_panel), k: `平日固定樣本（${a.panel_stations} 站）` },
+      { v: pct(b.avail_mean), k: `假日（${b.days} 天，${b.stations} 站）`, c: 'var(--c-we)' },
+      { v: pct(a.share_below_09, 0), k: '平日見車率 < 90% 的站比例' }]] : [mo, [{ v: '尚未下載' }]]);
+  });
+});
+
+/* ---------- 月租借車次 ---------- */
+chart('ch-rentals', el => {
+  const mp = Object.fromEntries(D.rentals);
+  const rk = Object.keys(mp).sort(), months = [];
+  { let y = +rk[0].slice(0, 4), mm = +rk[0].slice(5, 7); while (`${y}-${String(mm).padStart(2, '0')}` <= rk[rk.length - 1]) { months.push(`${y}-${String(mm).padStart(2, '0')}`); if (++mm > 12) { mm = 1; y++; } } }
+  const w = el.clientWidth, h = 220, m = { l: 44, r: 8, t: 26, b: 26 };
+  const [s] = svgIn(el, h);
+  const bw = (w - m.l - m.r) / months.length, Y = lin(0, 2500000, h - m.b, m.t);
+  yGrid(s, [0, 500000, 1000000, 1500000, 2000000, 2500000], Y, m.l, w - m.r, v => v === 0 ? '0' : (v / 10000) + '萬');
+  months.forEach((mo, i) => {
+    const v = mp[mo], x = m.l + i * bw, last = mo === '2026-09';
+    if (v == null) { E('text', { x: x + bw / 2, y: Y(0) - 6, 'text-anchor': 'middle', class: 'ax', text: '缺' }, s); }
+    else {
+      const r = E('rect', { x: x + 1, y: Y(v), width: Math.max(1, bw - 2), height: Y(0) - Y(v), rx: Math.min(3, bw / 4), class: 'bar', style: `fill:${last ? 'var(--accent)' : 'var(--accent-soft)'}` }, s);
+      hover(r, () => [mo, [{ v: int(v) + ' 車次', k: last ? '捕捉率比對月份' : '', c: 'var(--accent)' }]]);
+    }
+    const every = w < 560 ? 4 : 2;
+    if (i % every === 0 || last) E('text', { x: x + bw / 2, y: h - m.b + 15, 'text-anchor': 'middle', class: 'ax', text: mo.slice(2).replace('-', '/') }, s);
+  });
+  const xi = months.indexOf('2026-09');
+  E('text', { x: m.l + xi * bw + bw / 2, y: Y(mp['2026-09']) - 8, 'text-anchor': 'end', class: 'annb', text: int(mp['2026-09']) }, s);
+});
+
+/* ---------- 主分析代表性：嚴重缺車站在各月是否仍 < 90% ---------- */
+chart('ch-rep', el => {
+  const RP = D.rep, w = el.clientWidth, h = 220, m = { l: 40, r: 8, t: 22, b: 30 };
+  const [s] = svgIn(el, h);
+  const bw = (w - m.l - m.r) / RP.length, Y = lin(0, 1, h - m.b, m.t);
+  yGrid(s, [0, 0.25, 0.5, 0.75, 1], Y, m.l, w - m.r, v => Math.round(v * 100) + '%');
+  RP.forEach((r, i) => {
+    const v = r['其中見車率 < 0.9'], x = m.l + i * bw, col = v < 0.8 ? 'var(--c-short-soft)' : 'var(--c-short)';
+    const b = E('rect', { x: x + bw * 0.18, y: Y(v), width: bw * 0.64, height: Y(0) - Y(v), rx: 2, class: 'bar', style: `fill:${col}` }, s);
+    hover(b, () => [r.month, [{ v: pct(v, 0), k: `仍 < 90%（${r['嚴重缺車站（有資料）']} 站有資料）`, c: col }, { v: pct(r['固定樣本平均']), k: '固定樣本平均見車率' }, { v: r['站間排名相關'].toFixed(2), k: '和主分析的站間排名相關' }]]);
+    if (bw >= 30) E('text', { x: x + bw / 2, y: Y(v) - 5, 'text-anchor': 'middle', class: 'ax', style: 'fill:var(--ink)', text: pct(v, 0) }, s);
+    if (bw >= 34 || i % 2 === 0) E('text', { x: x + bw / 2, y: h - m.b + 16, 'text-anchor': 'middle', class: 'ax', text: r.month.slice(2).replace('-', '/') }, s);
+  });
+});
+
+/* ---------- 減柱建議表 ---------- */
+{
+  const tb = document.getElementById('dock-rows');
+  D.dock_cut.forEach(row => { const tr = document.createElement('tr'); row.forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i >= 2) td.className = 'n'; tr.appendChild(td); }); tb.appendChild(tr); });
+  const ft = document.getElementById('dock-foot'), tot = D.dock_cut.reduce((a, r) => a + r[5], 0);
+  ft.textContent = `${D.dock_cut.length} 站合計可減 ${tot} 柱。` + ft.textContent;
+}
+})();
+</script>
