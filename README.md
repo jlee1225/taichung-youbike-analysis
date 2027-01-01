@@ -7,6 +7,10 @@
 > **資料限制**：台中沒有公開逐筆借還交易，也沒有調度紀錄，只有每分鐘的可借、可還車數。
 > 由車數變化推估的流量一律稱「淨流量」或「活動量下限」（同一分鐘一借一還會抵銷、分不出調度），**不是借車次數**。
 
+![互動地圖操作示範](reports/readme/map-demo.gif)
+
+上面是站點互動地圖的操作畫面：藍色是缺車站，點開看得到見車率、尖峰時段和建議，右上角切換圖層。下載 [`reports/map_stations.html`](reports/map_stations.html) 用瀏覽器打開就能用（底圖 © OpenStreetMap contributors）。
+
 ## 主要結果
 
 - **缺車、不缺位**：平日見車率中位數 90.2%、見位率中位數 99.9%；缺位 0 站。
@@ -18,24 +22,44 @@
 - **區位**：空間誤差模型中，見車率和里人口密度、300 m 內鄰站數負相關，和柱數正相關（相關，不是因果）。
 - **季節代表性**：固定 743 站，9–11 月平均見車率 89.1%、近 12 個月 88.4%。
 
+平日和假日每小時的見車率，8 時和 17 時是兩個低點：
+
+![每小時見車率](reports/slides/figures/s09_hourly.png)
+
+缺車站的位置，紅色是嚴重缺車：
+
+![缺車站地圖](reports/slides/figures/s10_map.png)
+
+離最近的站超過 500 m 的地方（紫色）：
+
+![服務缺口地圖](reports/slides/figures/s12_gap_map.png)
+
+四種站點一天的車輛進出：
+
+![一日節奏分群](reports/slides/figures/s13_clusters.png)
+
 詳細數字與表格在 `reports/*.md`；所有定義、門檻與程式位置在 [`docs/parameters.md`](docs/parameters.md)。
 
 ## 報告與簡報
 
 | 檔案 | 內容 |
 | --- | --- |
-| `reports/slides/taichung_youbike_slides.pptx` | 上台簡報（正文 18 張＋問答備用 9 張，含講者備註） |
-| `reports/preliminary_report.html` | 互動報告（瀏覽器直接開） |
-| `reports/map_stations.html` | 站點分類互動地圖 |
-| `reports/data_quality.md` | 資料密度、評估期間、排除站清單 |
-| `reports/metrics_validation.md` | 指標獨立重算核對 |
-| `reports/capture_ratio.md` | 差分推估活動量 vs 官方月租借量 |
-| `reports/station_classification.md`／`.csv` | 缺車／缺位／兩頭缺／閒置柱分類、分級、敏感度、減柱建議 |
-| `reports/spatial_analysis.md` | 站距、服務涵蓋缺口 |
-| `reports/temporal_clusters.md` | 一日節奏分群與缺車分級交叉 |
-| `reports/location_analysis.md` | 區位關聯（空間誤差模型） |
-| `reports/sparse_trend.md` | 近 12 個月季節背景與代表性 |
+| [`reports/slides/taichung_youbike_slides.pptx`](reports/slides/taichung_youbike_slides.pptx) | 上台簡報（正文 18 張＋問答備用 9 張，含講者備註） |
+| [`reports/preliminary_report.html`](reports/preliminary_report.html) | 互動報告（瀏覽器直接開） |
+| [`reports/map_stations.html`](reports/map_stations.html) | 站點分類互動地圖 |
+| [`reports/data_quality.md`](reports/data_quality.md) | 資料密度、評估期間、排除站清單 |
+| [`reports/metrics_validation.md`](reports/metrics_validation.md) | 指標獨立重算核對 |
+| [`reports/capture_ratio.md`](reports/capture_ratio.md) | 差分推估活動量 vs 官方月租借量 |
+| [`reports/station_classification.md`](reports/station_classification.md)／[`.csv`](reports/station_classification.csv) | 缺車／缺位／兩頭缺／閒置柱分類、分級、敏感度、減柱建議 |
+| [`reports/spatial_analysis.md`](reports/spatial_analysis.md) | 站距、服務涵蓋缺口 |
+| [`reports/temporal_clusters.md`](reports/temporal_clusters.md) | 一日節奏分群與缺車分級交叉 |
+| [`reports/location_analysis.md`](reports/location_analysis.md) | 區位關聯（空間誤差模型） |
+| [`reports/sparse_trend.md`](reports/sparse_trend.md) | 近 12 個月季節背景與代表性 |
 | `reports/figures/`、`reports/slides/figures/` | 報告用圖、簡報用圖 |
+
+整個分析的流程：
+
+![分析流程](reports/slides/figures/s04_pipeline.png)
 
 ## 環境
 
